@@ -30,7 +30,6 @@ import { Request } from 'express';
 import {
   getProductShareImageUrl,
   getProductIdFromShareKey,
-  getProductShareUrl,
 } from '../utils/product-share-link';
 import { ActivityLogsService } from '../activity-logs/activity-logs.service';
 
@@ -373,7 +372,7 @@ export class ProductsController {
     if (!product) {
       return res.status(HttpStatus.NOT_FOUND).send('Producto no encontrado');
     }
-    const productUrl = getProductShareUrl(product.name, id);
+    const shareUrl = `https://og.conlara.com.ar/productos/share/${id}`;
     const realProductUrl = `https://conlara.com.ar/productos/${id}`;
     const imageUrl = getProductShareImageUrl(product.imgUrl);
 
@@ -390,7 +389,7 @@ export class ProductsController {
         <meta property="og:image" content="${imageUrl}" />
         <meta property="og:image:secure_url" content="${imageUrl}" />
         <meta property="og:image:alt" content="${product.name}" />
-        <meta property="og:url" content="${productUrl}" />
+        <meta property="og:url" content="${shareUrl}" />
         <meta property="og:site_name" content="Conlara Tienda" />
         <meta property="fb:app_id" content="1010635721174127" />
 
@@ -431,7 +430,7 @@ export class ProductsController {
         producto.description?.replace(/"/g, '&quot;') || '¡Mirá este producto!';
       const imagen = getProductShareImageUrl(producto.imgUrl);
       const destinoFinal = `https://conlara.com.ar/productos/${producto.id}`;
-      const shareUrl = getProductShareUrl(producto.name, producto.id);
+      const shareUrl = `https://og.conlara.com.ar/productos/share/${producto.id}`;
 
       const html = `
       <!DOCTYPE html>
