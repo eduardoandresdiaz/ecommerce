@@ -58,6 +58,12 @@ export class ProductsController {
     return email;
   }
 
+  private isSocialCrawler(request: Request): boolean {
+    return /facebookexternalhit|facebot|whatsapp|twitterbot|linkedinbot|slackbot|discordbot|telegrambot/i.test(
+      request.get('user-agent') ?? '',
+    );
+  }
+
   private async assertProductBelongsToMerchant(
     request: AuthenticatedRequest,
     productId: string,
@@ -360,7 +366,11 @@ export class ProductsController {
   /////////////////// FIN AGREGADO
 
   @Get('share/:id')
-  async shareProduct(@Param('id') shareKey: string, @Res() res: Response) {
+  async shareProduct(
+    @Param('id') shareKey: string,
+    @Req() request: Request,
+    @Res() res: Response,
+  ) {
     const id = getProductIdFromShareKey(shareKey);
     if (!id) {
       return res
@@ -375,6 +385,10 @@ export class ProductsController {
     const shareUrl = `https://og.conlara.com.ar/productos/share/${id}`;
     const realProductUrl = `https://conlara.com.ar/productos/${id}`;
     const imageUrl = getProductShareImageUrl(product.imgUrl);
+
+    if (!this.isSocialCrawler(request)) {
+      return res.redirect(HttpStatus.FOUND, realProductUrl);
+    }
 
     const html = `
     <!DOCTYPE html>
@@ -392,13 +406,9 @@ export class ProductsController {
         <meta property="og:url" content="${shareUrl}" />
         <meta property="og:site_name" content="Conlara Tienda" />
         <meta property="fb:app_id" content="1010635721174127" />
-
-        <meta http-equiv="refresh" content="3; url=${realProductUrl}" />
       </head>
       <body>
-        <script>
-          window.location.href = "${realProductUrl}";
-        </script>
+        <a href="${realProductUrl}">Ver producto en Conlara</a>
       </body>
     </html>
   `;
@@ -409,6 +419,7 @@ export class ProductsController {
   @Get('share-facebook/:id')
   async compartirProductoFacebook(
     @Param('id') shareKey: string,
+    @Req() request: Request,
     @Res() res: Response,
   ) {
     const id = getProductIdFromShareKey(shareKey);
@@ -432,6 +443,10 @@ export class ProductsController {
       const destinoFinal = `https://conlara.com.ar/productos/${producto.id}`;
       const shareUrl = `https://og.conlara.com.ar/productos/share/${producto.id}`;
 
+      if (!this.isSocialCrawler(request)) {
+        return res.redirect(HttpStatus.FOUND, destinoFinal);
+      }
+
       const html = `
       <!DOCTYPE html>
       <html lang="es">
@@ -452,11 +467,6 @@ export class ProductsController {
       <body>
         <h1>Redirigiendo al producto...</h1>
         <p>Si no redirige automáticamente, <a href="${destinoFinal}">haz clic aquí</a>.</p>
-        <script>
-          setTimeout(() => {
-            window.location.href = "${destinoFinal}";
-          }, 1500);
-        </script>
       </body>
       </html>
       `;

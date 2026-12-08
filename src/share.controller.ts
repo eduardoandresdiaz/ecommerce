@@ -1,5 +1,6 @@
-import { Controller, Get, HttpStatus, Param, Res } from '@nestjs/common';
+import { Controller, Get, HttpStatus, Param, Req, Res } from '@nestjs/common';
 import { Response } from 'express';
+import { Request } from 'express';
 import { fetch } from 'undici';
 import {
   getProductIdFromShareKey,
@@ -14,6 +15,7 @@ export class ShareController {
   @Get(':shareKey')
   async proxyHtml(
     @Param('shareKey') shareKey: string,
+    @Req() request: Request,
     @Res() res: Response,
   ) {
     const id = getProductIdFromShareKey(shareKey);
@@ -32,8 +34,10 @@ export class ShareController {
     }
 
     try {
+      const userAgent = request.get('user-agent');
       const response = await fetch(
         `https://ecommerce-9558.onrender.com/products/share/${encodeURIComponent(id)}`,
+        userAgent ? { headers: { 'user-agent': userAgent } } : undefined,
       );
 
       const html = await response.text();
